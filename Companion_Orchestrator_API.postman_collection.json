@@ -1,0 +1,439 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+		"name": "Companion Orchestrator API",
+		"description": "Multi-companion AI platform API collection for testing all endpoints including chat, health checks, and companion management.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "12345678"
+	},
+	"item": [
+		{
+			"name": "Health & Status",
+			"item": [
+				{
+					"name": "Root - API Status",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								""
+							]
+						},
+						"description": "Check if the API is running and get basic status information."
+					},
+					"response": []
+				},
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"health"
+							]
+						},
+						"description": "Detailed health check including active sessions and user counts."
+					},
+					"response": []
+				}
+			],
+			"description": "Basic health and status endpoints for monitoring the API."
+		},
+		{
+			"name": "Companions",
+			"item": [
+				{
+					"name": "List Available Companions",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/companions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"companions"
+							]
+						},
+						"description": "Get list of all available companion types with descriptions."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints for managing and discovering available AI companions."
+		},
+		{
+			"name": "Chat & Conversations",
+			"item": [
+				{
+					"name": "Chat with Therapist",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I've been feeling anxious lately and having trouble sleeping. Can you help me?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"therapist\",\n  \"session_id\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Send a message to Dr. Emma, the therapist companion. She provides empathetic support and emotional guidance."
+					},
+					"response": []
+				},
+				{
+					"name": "Chat with Life Coach",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I want to start a new business but I don't know where to begin. What steps should I take?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"coach\",\n  \"session_id\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Send a message to Coach Alex, the life coach companion. He provides motivational guidance and actionable advice."
+					},
+					"response": []
+				},
+				{
+					"name": "Chat with Friend",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"Hey! Just got back from an amazing vacation. Want to hear about it?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"friend\",\n  \"session_id\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Send a message to Sam, the friendly companion. They provide casual conversation and relatable interactions."
+					},
+					"response": []
+				},
+				{
+					"name": "Continue Existing Session",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"Thanks for that advice! Can you tell me more about the first step?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"coach\",\n  \"session_id\": \"{{session_id}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Continue an existing conversation using a session ID. This maintains conversation context and memory."
+					},
+					"response": []
+				}
+			],
+			"description": "Chat endpoints for interacting with different AI companions."
+		},
+		{
+			"name": "Session Management",
+			"item": [
+				{
+					"name": "Get Session History",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/sessions/{{session_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"sessions",
+								"{{session_id}}"
+							]
+						},
+						"description": "Retrieve the conversation history for a specific session ID."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints for managing conversation sessions and retrieving chat history."
+		},
+		{
+			"name": "User Management",
+			"item": [
+				{
+					"name": "Get User Profile",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}"
+							]
+						},
+						"description": "Get user profile information including interaction stats and preferences."
+					},
+					"response": []
+				}
+			],
+			"description": "Endpoints for user profile management and statistics."
+		},
+		{
+			"name": "Demo Scenarios",
+			"item": [
+				{
+					"name": "Anxiety Support (Therapist)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I'm feeling overwhelmed with work and personal life. Everything seems too much to handle.\",\n  \"user_id\": \"demo-anxiety-user\",\n  \"companion_type\": \"therapist\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Demo scenario: User seeking emotional support for anxiety and overwhelm."
+					},
+					"response": []
+				},
+				{
+					"name": "Goal Setting (Coach)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I want to get fit and lose 20 pounds, but I keep failing at my diet and exercise plans.\",\n  \"user_id\": \"demo-fitness-user\",\n  \"companion_type\": \"coach\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Demo scenario: User seeking help with fitness goals and motivation."
+					},
+					"response": []
+				},
+				{
+					"name": "Casual Chat (Friend)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"Had the weirdest dream last night! I was flying around my hometown but everything was made of candy.\",\n  \"user_id\": \"demo-casual-user\",\n  \"companion_type\": \"friend\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Demo scenario: Casual, fun conversation about dreams and random topics."
+					},
+					"response": []
+				},
+				{
+					"name": "Career Advice (Coach)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I'm stuck in a job I hate but I'm scared to quit because of financial security. What should I do?\",\n  \"user_id\": \"demo-career-user\",\n  \"companion_type\": \"coach\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Demo scenario: User seeking career guidance and life coaching."
+					},
+					"response": []
+				},
+				{
+					"name": "Relationship Support (Therapist)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"My partner and I have been arguing a lot lately. I love them but we can't seem to communicate properly.\",\n  \"user_id\": \"demo-relationship-user\",\n  \"companion_type\": \"therapist\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Demo scenario: User seeking help with relationship communication issues."
+					},
+					"response": []
+				}
+			],
+			"description": "Pre-configured demo scenarios showing different companion personalities and use cases."
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Auto-extract session_id from chat responses",
+					"if (pm.response.json() && pm.response.json().session_id) {",
+					"    pm.environment.set('session_id', pm.response.json().session_id);",
+					"    console.log('Session ID set to: ' + pm.response.json().session_id);",
+					"}",
+					"",
+					"// Check response status",
+					"pm.test('Status code is 200', function () {",
+					"    pm.response.to.have.status(200);",
+					"});",
+					"",
+					"// Validate response structure for chat endpoints",
+					"if (pm.request.url.toString().includes('/chat')) {",
+					"    pm.test('Chat response has required fields', function () {",
+					"        const jsonData = pm.response.json();",
+					"        pm.expect(jsonData).to.have.property('response');",
+					"        pm.expect(jsonData).to.have.property('companion_type');",
+					"        pm.expect(jsonData).to.have.property('session_id');",
+					"        pm.expect(jsonData).to.have.property('timestamp');",
+					"    });",
+					"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "https://companion-orchestrator-backend.fly.dev",
+			"type": "string"
+		},
+		{
+			"key": "user_id",
+			"value": "demo-user-123",
+			"type": "string"
+		},
+		{
+			"key": "session_id",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

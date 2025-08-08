@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  companion-orchestrator:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - .:/app
+    restart: unless-stopped
+    
+  # For future: Add Zep, Postgres, etc.
+  # zep:
+  #   image: ghcr.io/getzep/zep:latest
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     - ZEP_STORE_TYPE=postgres
+  #     - ZEP_STORE_POSTGRES_DSN=postgres://user:pass@postgres:5432/zep
+  #   depends_on:
+  #     - postgres
+  
+  # postgres:
+  #   image: postgres:15
+  #   environment:
+  #     - POSTGRES_DB=zep
+  #     - POSTGRES_USER=user
+  #     - POSTGRES_PASSWORD=pass
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+
+# volumes:
+#   postgres_data:
