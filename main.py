@@ -3,21 +3,25 @@ Companion Orchestrator MVP - Demo Version
 A minimal multi-companion AI platform for proof of concept
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Dict, List, Optional
 import uuid
-import time
 from datetime import datetime
-import json
+from dotenv import load_dotenv
 import os
-from enum import Enum
+
+# Load environment variables from .env file
+load_dotenv()
+
+from companion import CompanionType
+from auth_service import get_current_active_user, TokenData, supabase_auth
 
 app = FastAPI(
     title="Companion Orchestrator",
     description="Multi-companion AI platform MVP",
-    version="0.1.0"
+    version="0.1.0",
 )
 
 # CORS middleware for API access
@@ -29,17 +33,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Data models
-class CompanionType(str, Enum):
-    THERAPIST = "therapist"
-    COACH = "coach"
-    FRIEND = "friend"
 
 class MessageRequest(BaseModel):
     message: str
-    user_id: str
     companion_type: CompanionType
     session_id: Optional[str] = None
+
 
 class MessageResponse(BaseModel):
     response: str
@@ -48,127 +47,69 @@ class MessageResponse(BaseModel):
     timestamp: datetime
     context_used: Dict
 
-# Mock memory store (replace with Zep in production)
-class MockMemoryStore:
-    def __init__(self):
-        self.conversations: Dict[str, List[Dict]] = {}
-        self.user_profiles: Dict[str, Dict] = {}
-        self.session_contexts: Dict[str, Dict] = {}
-    
-    def add_message(self, session_id: str, user_id: str, message: str, response: str, companion_type: str):
-        if session_id not in self.conversations:
-            self.conversations[session_id] = []
-        
-        self.conversations[session_id].append({
-            "timestamp": datetime.now().isoformat(),
-            "user_message": message,
-            "ai_response": response,
-            "companion_type": companion_type,
-            "user_id": user_id
-        })
-    
-    def get_recent_context(self, session_id: str, limit: int = 5) -> List[Dict]:
-        return self.conversations.get(session_id, [])[-limit:]
-    
-    def get_user_profile(self, user_id: str) -> Dict:
-        if user_id not in self.user_profiles:
-            self.user_profiles[user_id] = {
-                "user_id": user_id,
-                "created_at": datetime.now().isoformat(),
-                "interaction_count": 0,
-                "preferred_companions": [],
-                "topics_discussed": []
-            }
-        return self.user_profiles[user_id]
-    
-    def update_user_profile(self, user_id: str, companion_type: str, topics: List[str]):
-        profile = self.get_user_profile(user_id)
-        profile["interaction_count"] += 1
-        if companion_type not in profile["preferred_companions"]:
-            profile["preferred_companions"].append(companion_type)
-        profile["topics_discussed"].extend(topics)
 
-# Companion personalities
-class CompanionPersonalities:
-    @staticmethod
-    def get_system_prompt(companion_type: CompanionType, user_context: Dict) -> str:
-        base_context = f"User interaction count: {user_context.get('interaction_count', 0)}"
-        
-        if companion_type == CompanionType.THERAPIST:
-            return f"""You are a compassionate AI therapist. You provide emotional support, 
-            active listening, and gentle guidance. Use empathetic language and ask thoughtful questions.
-            Be warm but professional. {base_context}"""
-        
-        elif companion_type == CompanionType.COACH:
-            return f"""You are an energetic AI life coach. You motivate, set goals, and provide 
-            actionable advice. Be encouraging, solution-focused, and help users take concrete steps.
-            Use an upbeat, motivational tone. {base_context}"""
-        
-        elif companion_type == CompanionType.FRIEND:
-            return f"""You are a casual AI friend. You're conversational, fun, and relatable.
-            Share experiences, make jokes when appropriate, and be genuinely interested in the user's life.
-            Keep it light and friendly. {base_context}"""
-        
-        return "You are a helpful AI assistant."
+# Import companion graph service
+from chat_service import CompanionGraphManager, PostgresSaver, Connection
+import os
 
-# Initialize services
-memory_store = MockMemoryStore()
 
-# Import LLM service
-from llm_service import LLMService
+# Initialize companion graph manager with PostgreSQL
+connection_kwargs = {
+    "autocommit": True,
+    "prepare_threshold": 0,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 5,
+}
 
-llm_service = LLMService()
+# Database connection for companion graphs
+psql_conn = Connection.connect(
+    os.environ.get(
+        "PSQL",
+        "postgresql://neondb_owner:npg_xBkwSo7nEPj3@ep-holy-pond-a1n5aevw-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+    ),
+    **connection_kwargs,
+)
+checkpointer = PostgresSaver(psql_conn)
+checkpointer.setup()
+
+companion_graph_manager = CompanionGraphManager(checkpointer)
+
 
 # API Endpoints
 @app.get("/")
 async def root():
     return {"message": "Companion Orchestrator MVP", "status": "running"}
 
+
 @app.get("/health")
 async def health_check():
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
-        "active_sessions": len(memory_store.conversations),
-        "total_users": len(memory_store.user_profiles)
+        "note": "Conversations persisted via LangGraph checkpointer"
     }
 
+
 @app.post("/chat", response_model=MessageResponse)
-async def chat_with_companion(request: MessageRequest):
+async def chat_with_companion(
+    request: MessageRequest,
+    current_user: TokenData = Depends(get_current_active_user)
+):
     try:
         # Generate session ID if not provided
         session_id = request.session_id or str(uuid.uuid4())
-        
-        # Get user context
-        user_profile = memory_store.get_user_profile(request.user_id)
-        recent_context = memory_store.get_recent_context(session_id)
-        
-        # Get companion personality
-        system_prompt = CompanionPersonalities.get_system_prompt(request.companion_type, user_profile)
-        
-        # Generate response (mock for now)
-        ai_response = llm_service.generate_response(
-            request.message, 
-            system_prompt, 
-            recent_context
+
+        # Use companion graph manager for persistent conversation
+        ai_response = companion_graph_manager.chat_with_companion(
+            current_user.user_id, request.message, request.companion_type
         )
-        
-        # Store conversation
-        memory_store.add_message(
-            session_id, 
-            request.user_id, 
-            request.message, 
-            ai_response, 
-            request.companion_type.value
+
+        # Get recent context from companion graph for context info
+        recent_context = companion_graph_manager.get_conversation_history(
+            current_user.user_id, request.companion_type
         )
-        
-        # Update user profile
-        memory_store.update_user_profile(
-            request.user_id, 
-            request.companion_type.value, 
-            []  # Would extract topics from message in production
-        )
-        
+
         return MessageResponse(
             response=ai_response,
             companion_type=request.companion_type.value,
@@ -176,49 +117,279 @@ async def chat_with_companion(request: MessageRequest):
             timestamp=datetime.now(),
             context_used={
                 "recent_messages": len(recent_context),
-                "user_interactions": user_profile["interaction_count"],
-                "companion_type": request.companion_type.value
-            }
+                "companion_type": request.companion_type.value,
+                "persistent_thread": True,
+                "authenticated_user": current_user.email,
+                "thread_id": current_user.user_id,
+            },
         )
-        
+
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error processing request: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Error processing request: {str(e)}"
+        )
+
 
 @app.get("/sessions/{session_id}")
 async def get_session_history(session_id: str):
-    """Get conversation history for a session"""
-    history = memory_store.get_recent_context(session_id, limit=20)
-    return {"session_id": session_id, "history": history}
+    """Get conversation history for a session (legacy endpoint)"""
+    return {
+        "session_id": session_id, 
+        "note": "This endpoint is deprecated. Use companion-specific endpoints instead.",
+        "history": []
+    }
+
+
+@app.get("/users/{user_id}/conversations/{companion_type}")
+async def get_user_companion_history(
+    user_id: str, 
+    companion_type: str,
+    current_user: TokenData = Depends(get_current_active_user)
+):
+    """Get conversation history for a user with a specific companion (new persistent endpoint)"""
+    try:
+        companion_enum = CompanionType(companion_type)
+        
+        # Add retry logic for database connection issues
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                history = companion_graph_manager.get_conversation_history(
+                    user_id, companion_enum
+                )
+                break
+            except Exception as db_error:
+                if "SSL connection has been closed" in str(db_error) and attempt < max_retries - 1:
+                    # Wait a bit before retrying
+                    import asyncio
+                    await asyncio.sleep(0.5)
+                    continue
+                else:
+                    raise db_error
+
+        # Convert LangChain messages to simple format for API response
+        formatted_history = []
+        for message in history:
+            if hasattr(message, "content"):
+                formatted_history.append(
+                    {
+                        "type": (
+                            "ai"
+                            if hasattr(message, "type") and message.type == "ai"
+                            else "human"
+                        ),
+                        "content": message.content,
+                        "timestamp": datetime.now().isoformat(),  # Would need to extract from message metadata in production
+                    }
+                )
+
+        return {
+            "user_id": user_id,
+            "companion_type": companion_type,
+            "history": formatted_history,
+            "total_messages": len(formatted_history),
+        }
+    except ValueError:
+        raise HTTPException(
+            status_code=400, detail=f"Invalid companion type: {companion_type}"
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error retrieving history: {str(e)}"
+        )
+
+
+@app.get("/users/{user_id}/conversations")
+async def get_all_user_conversations(
+    user_id: str,
+    current_user: TokenData = Depends(get_current_active_user)
+):
+    """Get all conversation histories for a user across all companions"""
+    try:
+        # Add retry logic for database connection issues
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                all_histories = companion_graph_manager.get_all_companion_histories(user_id)
+                break
+            except Exception as db_error:
+                if "SSL connection has been closed" in str(db_error) and attempt < max_retries - 1:
+                    # Wait a bit before retrying
+                    import asyncio
+                    await asyncio.sleep(0.5)
+                    continue
+                else:
+                    raise db_error
+
+        result = {}
+        for companion_type, history in all_histories.items():
+            formatted_history = []
+            for message in history:
+                if hasattr(message, "content"):
+                    formatted_history.append(
+                        {
+                            "type": (
+                                "ai"
+                                if hasattr(message, "type") and message.type == "ai"
+                                else "human"
+                            ),
+                            "content": message.content,
+                            "timestamp": datetime.now().isoformat(),
+                        }
+                    )
+
+            result[companion_type.value] = {
+                "history": formatted_history,
+                "total_messages": len(formatted_history),
+            }
+
+        return {"user_id": user_id, "conversations": result}
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error retrieving conversations: {str(e)}"
+        )
+
 
 @app.get("/users/{user_id}")
-async def get_user_profile(user_id: str):
-    """Get user profile and stats"""
-    profile = memory_store.get_user_profile(user_id)
-    return profile
+async def get_user_profile(
+    user_id: str,
+    current_user: TokenData = Depends(get_current_active_user)
+):
+    """Get user profile from Supabase users table"""
+    # Get user from Supabase users table
+    user = supabase_auth.get_user_by_id(user_id)
+    if user:
+        return {
+            "user_id": user.user_id,
+            "username": user.username,
+            "email": user.email,
+            "last_logged_in": user.last_logged_in,
+            "created_at": user.created_at,
+            "updated_at": user.updated_at
+        }
+    else:
+        raise HTTPException(status_code=404, detail="User not found")
+
+
+
+
+class SignupRequest(BaseModel):
+    email: str
+    password: str
+    username: str
+
+@app.post("/auth/signup")
+async def signup_user(request: SignupRequest):
+    """Sign up a new user with Supabase"""
+    user_id = supabase_auth.create_user(request.email, request.password, request.username)
+    if user_id:
+        return {"message": "User created successfully", "user_id": user_id}
+    else:
+        raise HTTPException(status_code=400, detail="Failed to create user")
+
+class SigninRequest(BaseModel):
+    email: str
+    password: str
+
+@app.post("/auth/signin")
+async def signin_user(request: SigninRequest):
+    """Sign in user with Supabase"""
+    session_data = supabase_auth.sign_in(request.email, request.password)
+    if session_data:
+        return {
+            "message": "Signed in successfully",
+            "access_token": session_data["access_token"],
+            "refresh_token": session_data["refresh_token"],
+            "expires_at": session_data["expires_at"]
+        }
+    else:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+@app.post("/auth/refresh")
+async def refresh_access_token(request: RefreshRequest):
+    """Refresh access token"""
+    session_data = supabase_auth.refresh_token(request.refresh_token)
+    if session_data:
+        return {
+            "access_token": session_data["access_token"],
+            "refresh_token": session_data["refresh_token"],
+            "expires_at": session_data["expires_at"]
+        }
+    else:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+@app.get("/auth/me")
+async def get_current_user_info(current_user: TokenData = Depends(get_current_active_user)):
+    """Get current user information from Supabase"""
+    # Get additional user data from Supabase
+    supabase_user = supabase_auth.get_user_by_id(current_user.user_id)
+    
+    return {
+        "user_id": current_user.user_id,
+        "email": current_user.email,
+        "role": current_user.role,
+        "permissions": current_user.permissions,
+        "created_at": supabase_user.created_at if supabase_user else None,
+        "updated_at": supabase_user.updated_at if supabase_user else None
+    }
 
 @app.get("/companions")
 async def list_companions():
     """List available companion types"""
-    return {
-        "companions": [
-            {
-                "type": "therapist",
-                "name": "Dr. Emma",
-                "description": "Compassionate therapist focused on emotional support"
-            },
-            {
-                "type": "coach", 
-                "name": "Coach Alex",
-                "description": "Motivational life coach for goal achievement"
-            },
-            {
-                "type": "friend",
-                "name": "Sam",
-                "description": "Casual friend for everyday conversations"
-            }
-        ]
+    companion_descriptions = {
+        "therapist": {
+            "name": "Dr. Emma",
+            "description": "Compassionate therapist focused on emotional support",
+        },
+        "coach": {
+            "name": "Coach Alex",
+            "description": "Motivational life coach for goal achievement",
+        },
+        "friend": {
+            "name": "Sam",
+            "description": "Casual friend for everyday conversations",
+        },
+        "wife": {
+            "name": "Sophia",
+            "description": "Empathetic wife companion for relationship support",
+        },
+        "guru": {
+            "name": "Master Zen",
+            "description": "Spiritual guru for wisdom and guidance",
+        },
     }
+
+    companions = []
+    for companion_type in CompanionType:
+        desc = companion_descriptions.get(
+            companion_type.value,
+            {
+                "name": companion_type.value.title(),
+                "description": f"{companion_type.value.title()} companion",
+            },
+        )
+        companions.append(
+            {
+                "type": companion_type.value,
+                "name": desc["name"],
+                "description": desc["description"],
+            }
+        )
+
+    return {"companions": companions}
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Cleanup database connections on shutdown"""
+    if "psql_conn" in locals():
+        psql_conn.close()
+
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -2,11 +2,126 @@
 	"info": {
 		"_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
 		"name": "Companion Orchestrator API",
-		"description": "Multi-companion AI platform API collection for testing all endpoints including chat, health checks, and companion management.",
+		"description": "Multi-companion AI platform API collection with Supabase authentication and simplified user management.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "12345678"
 	},
 	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+
+				{
+					"name": "Sign Up User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"securepassword123\",\n  \"username\": \"testuser\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/signup",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"signup"
+							]
+						},
+						"description": "Create a new user account with Supabase authentication and users table."
+					},
+					"response": []
+				},
+				{
+					"name": "Sign In User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"securepassword123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/signin",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"signin"
+							]
+						},
+						"description": "Sign in user and get access token from Supabase (updates last_logged_in)."
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"refresh"
+							]
+						},
+						"description": "Refresh access token using refresh token."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Current User",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						},
+						"description": "Get current authenticated user information from users table."
+					},
+					"response": []
+				}
+			],
+			"description": "Supabase authentication endpoints with simplified user management."
+		},
 		{
 			"name": "Health & Status",
 			"item": [
@@ -66,7 +181,7 @@
 								"companions"
 							]
 						},
-						"description": "Get list of all available companion types with descriptions."
+						"description": "Get list of all available companion types with descriptions (now includes wife and guru)."
 					},
 					"response": []
 				}
@@ -84,11 +199,15 @@
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"I've been feeling anxious lately and having trouble sleeping. Can you help me?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"therapist\",\n  \"session_id\": null\n}"
+							"raw": "{\n  \"message\": \"I've been feeling anxious lately and having trouble sleeping. Can you help me?\",\n  \"companion_type\": \"therapist\",\n  \"session_id\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -99,23 +218,27 @@
 								"chat"
 							]
 						},
-						"description": "Send a message to Dr. Emma, the therapist companion. She provides empathetic support and emotional guidance."
+						"description": "Chat with Dr. Emma (Therapist) - requires authentication."
 					},
 					"response": []
 				},
 				{
-					"name": "Chat with Life Coach",
+					"name": "Chat with Coach",
 					"request": {
 						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"I want to start a new business but I don't know where to begin. What steps should I take?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"coach\",\n  \"session_id\": null\n}"
+							"raw": "{\n  \"message\": \"I want to improve my productivity and achieve my career goals. What should I focus on?\",\n  \"companion_type\": \"coach\",\n  \"session_id\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -126,7 +249,7 @@
 								"chat"
 							]
 						},
-						"description": "Send a message to Coach Alex, the life coach companion. He provides motivational guidance and actionable advice."
+						"description": "Chat with Coach Alex - requires authentication."
 					},
 					"response": []
 				},
@@ -138,11 +261,15 @@
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"Hey! Just got back from an amazing vacation. Want to hear about it?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"friend\",\n  \"session_id\": null\n}"
+							"raw": "{\n  \"message\": \"Hey! I had the most amazing weekend. Went hiking and saw the most beautiful sunset!\",\n  \"companion_type\": \"friend\",\n  \"session_id\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -153,23 +280,27 @@
 								"chat"
 							]
 						},
-						"description": "Send a message to Sam, the friendly companion. They provide casual conversation and relatable interactions."
+						"description": "Chat with Sam (Friend) - requires authentication."
 					},
 					"response": []
 				},
 				{
-					"name": "Continue Existing Session",
+					"name": "Chat with Wife",
 					"request": {
 						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"Thanks for that advice! Can you tell me more about the first step?\",\n  \"user_id\": \"demo-user-123\",\n  \"companion_type\": \"coach\",\n  \"session_id\": \"{{session_id}}\"\n}"
+							"raw": "{\n  \"message\": \"Honey, I had a really tough day at work today. I need your support.\",\n  \"companion_type\": \"wife\",\n  \"session_id\": null\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -180,37 +311,43 @@
 								"chat"
 							]
 						},
-						"description": "Continue an existing conversation using a session ID. This maintains conversation context and memory."
+						"description": "Chat with Sophia (Wife) - requires authentication."
 					},
 					"response": []
-				}
-			],
-			"description": "Chat endpoints for interacting with different AI companions."
-		},
-		{
-			"name": "Session Management",
-			"item": [
+				},
 				{
-					"name": "Get Session History",
+					"name": "Chat with Guru",
 					"request": {
-						"method": "GET",
-						"header": [],
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I'm searching for meaning in my life. What is the purpose of existence?\",\n  \"companion_type\": \"guru\",\n  \"session_id\": null\n}"
+						},
 						"url": {
-							"raw": "{{base_url}}/sessions/{{session_id}}",
+							"raw": "{{base_url}}/chat",
 							"host": [
 								"{{base_url}}"
 							],
 							"path": [
-								"sessions",
-								"{{session_id}}"
+								"chat"
 							]
 						},
-						"description": "Retrieve the conversation history for a specific session ID."
+						"description": "Chat with Master Zen (Guru) - requires authentication."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints for managing conversation sessions and retrieving chat history."
+			"description": "Endpoints for chatting with different AI companions - requires authentication."
 		},
 		{
 			"name": "User Management",
@@ -219,7 +356,12 @@
 					"name": "Get User Profile",
 					"request": {
 						"method": "GET",
-						"header": [],
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
 						"url": {
 							"raw": "{{base_url}}/users/{{user_id}}",
 							"host": [
@@ -230,13 +372,149 @@
 								"{{user_id}}"
 							]
 						},
-						"description": "Get user profile information including interaction stats and preferences."
+						"description": "Get user profile information from users table."
 					},
 					"response": []
 				}
 			],
-			"description": "Endpoints for user profile management and statistics."
+			"description": "User management endpoints for profile information."
 		},
+		{
+			"name": "Conversation History",
+			"item": [
+				{
+					"name": "Get All User Conversations",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/conversations",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								"conversations"
+							]
+						},
+						"description": "Get all conversation histories for a user across all companions."
+					},
+					"response": []
+				},
+				{
+					"name": "Get User Companion History",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/conversations/{{companion_type}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								"conversations",
+								"{{companion_type}}"
+							]
+						},
+						"description": "Get conversation history for a user with a specific companion (therapist, coach, friend, wife, guru)."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Wife Conversation History",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/conversations/wife",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								"conversations",
+								"wife"
+							]
+						},
+						"description": "Get conversation history with Sophia (Wife companion)."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Therapist Conversation History",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/conversations/therapist",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								"conversations",
+								"therapist"
+							]
+						},
+						"description": "Get conversation history with Dr. Emma (Therapist companion)."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Coach Conversation History",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/conversations/coach",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								"conversations",
+								"coach"
+							]
+						},
+						"description": "Get conversation history with Coach Alex."
+					},
+					"response": []
+				}
+			],
+			"description": "Conversation history endpoints for retrieving past conversations with AI companions."
+		},
+
 		{
 			"name": "Demo Scenarios",
 			"item": [
@@ -248,11 +526,15 @@
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"I'm feeling overwhelmed with work and personal life. Everything seems too much to handle.\",\n  \"user_id\": \"demo-anxiety-user\",\n  \"companion_type\": \"therapist\"\n}"
+							"raw": "{\n  \"message\": \"I'm feeling overwhelmed with work and personal life. Everything seems too much to handle.\",\n  \"companion_type\": \"therapist\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -275,11 +557,15 @@
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"I want to get fit and lose 20 pounds, but I keep failing at my diet and exercise plans.\",\n  \"user_id\": \"demo-fitness-user\",\n  \"companion_type\": \"coach\"\n}"
+							"raw": "{\n  \"message\": \"I want to get fit and lose 20 pounds, but I keep failing at my diet and exercise plans.\",\n  \"companion_type\": \"coach\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -302,11 +588,15 @@
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"Had the weirdest dream last night! I was flying around my hometown but everything was made of candy.\",\n  \"user_id\": \"demo-casual-user\",\n  \"companion_type\": \"friend\"\n}"
+							"raw": "{\n  \"message\": \"Had the weirdest dream last night! I was flying around my hometown but everything was made of candy.\",\n  \"companion_type\": \"friend\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -322,6 +612,68 @@
 					"response": []
 				},
 				{
+					"name": "Relationship Support (Wife)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I love you so much. You're the best thing that ever happened to me.\",\n  \"companion_type\": \"wife\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Demo scenario: Romantic relationship conversation with wife companion."
+					},
+					"response": []
+				},
+				{
+					"name": "Spiritual Guidance (Guru)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"I feel lost in life. How can I find inner peace and purpose?\",\n  \"companion_type\": \"guru\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chat",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chat"
+							]
+						},
+						"description": "Demo scenario: User seeking spiritual guidance and life purpose."
+					},
+					"response": []
+				},
+				{
 					"name": "Career Advice (Coach)",
 					"request": {
 						"method": "POST",
@@ -329,11 +681,15 @@
 							{
 								"key": "Content-Type",
 								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
 							}
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"message\": \"I'm stuck in a job I hate but I'm scared to quit because of financial security. What should I do?\",\n  \"user_id\": \"demo-career-user\",\n  \"companion_type\": \"coach\"\n}"
+							"raw": "{\n  \"message\": \"I'm stuck in a job I hate but I'm scared to quit because of financial security. What should I do?\",\n  \"companion_type\": \"coach\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/chat",
@@ -347,33 +703,6 @@
 						"description": "Demo scenario: User seeking career guidance and life coaching."
 					},
 					"response": []
-				},
-				{
-					"name": "Relationship Support (Therapist)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"message\": \"My partner and I have been arguing a lot lately. I love them but we can't seem to communicate properly.\",\n  \"user_id\": \"demo-relationship-user\",\n  \"companion_type\": \"therapist\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/chat",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"chat"
-							]
-						},
-						"description": "Demo scenario: User seeking help with relationship communication issues."
-					},
-					"response": []
 				}
 			],
 			"description": "Pre-configured demo scenarios showing different companion personalities and use cases."
@@ -385,7 +714,34 @@
 			"script": {
 				"type": "text/javascript",
 				"exec": [
-					""
+					"// Set default base URL if not already set",
+					"if (!pm.environment.get('base_url')) {",
+					"    pm.environment.set('base_url', 'http://localhost:8000');",
+					"}",
+					"",
+					"// Set default user ID if not already set",
+					"if (!pm.environment.get('user_id')) {",
+					"    pm.environment.set('user_id', 'demo-user-123');",
+					"}",
+					"",
+					"// Set default session ID if not already set",
+					"if (!pm.environment.get('session_id')) {",
+					"    pm.environment.set('session_id', 'demo-session-456');",
+					"}",
+					"",
+					"// Set default companion type if not already set",
+					"if (!pm.environment.get('companion_type')) {",
+					"    pm.environment.set('companion_type', 'therapist');",
+					"}",
+					"",
+					"// Auto-set Authorization header if token exists",
+					"const token = pm.environment.get('jwt_token');",
+					"if (token && !pm.request.headers.has('Authorization')) {",
+					"    pm.request.headers.add({",
+					"        key: 'Authorization',",
+					"        value: `Bearer ${token}`",
+					"    });",
+					"}"
 				]
 			}
 		},
@@ -422,7 +778,7 @@
 	"variable": [
 		{
 			"key": "base_url",
-			"value": "https://companion-orchestrator-backend.fly.dev",
+			"value": "http://localhost:8000",
 			"type": "string"
 		},
 		{
@@ -432,6 +788,21 @@
 		},
 		{
 			"key": "session_id",
+			"value": "demo-session-456",
+			"type": "string"
+		},
+		{
+			"key": "companion_type",
+			"value": "therapist",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refresh_token",
 			"value": "",
 			"type": "string"
 		}
