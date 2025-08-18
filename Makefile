@@ -26,7 +26,13 @@ help:
 	@echo "  docker-stop  - Stop Docker containers"
 	@echo ""
 	@echo "Deployment:"
-	@echo "  deploy      - Deploy to Fly.io"
+	@echo "  deploy         - Deploy to Fly.io"
+	@echo "  deploy-status  - Check deployment status"
+	@echo "  deploy-logs    - Follow deployment logs"
+	@echo "  deploy-secrets - Show commands to set deployment secrets"
+	@echo "  deploy-full    - Full deployment workflow (secrets + deploy + status)"
+	@echo "  deploy-all     - Single command: deploy + status + health check + logs"
+	@echo "  deploy-health  - Check application health"
 	@echo ""
 	@echo "Utilities:"
 	@echo "  clean       - Clean up cache and temporary files"
@@ -75,6 +81,48 @@ docker-stop:
 # Deployment commands
 deploy:
 	fly deploy
+
+deploy-status:
+	fly status
+
+deploy-logs:
+	fly logs --follow
+
+deploy-secrets:
+	@echo "Setting up deployment secrets..."
+	@echo "Please run the following commands manually:"
+	@echo "fly secrets set SUPABASE_URL=\"your_supabase_url\""
+	@echo "fly secrets set SUPABASE_ANON_KEY=\"your_supabase_anon_key\""
+	@echo "fly secrets set SUPABASE_SERVICE_KEY=\"your_supabase_service_key\""
+	@echo "fly secrets set JWT_SECRET=\"your_jwt_secret\""
+	@echo "fly secrets set OPENAI_API_KEY=\"your_openai_key\""
+	@echo "fly secrets set PSQL=\"your_postgresql_connection_string\""
+	@echo "fly secrets set ENVIRONMENT=\"production\""
+	@echo "fly secrets set CORS_ORIGINS=\"your_frontend_urls\""
+
+deploy-full: deploy-secrets deploy deploy-status
+	@echo "Full deployment completed!"
+
+deploy-health:
+	curl -f https://companion-orchestrator-backend.fly.dev/health || echo "Health check failed"
+
+# Single command for complete deployment workflow
+deploy-all:
+	@echo "🚀 Starting complete deployment workflow..."
+	@echo "📊 Checking current status..."
+	@fly status || echo "⚠️  Status check failed, continuing..."
+	@echo "🔄 Deploying application..."
+	@fly deploy
+	@echo "⏳ Waiting for deployment to complete..."
+	@sleep 10
+	@echo "📊 Checking deployment status..."
+	@fly status
+	@echo "🏥 Performing health check..."
+	@curl -f -s https://companion-orchestrator-backend.fly.dev/health > /dev/null && echo "✅ Health check passed!" || echo "❌ Health check failed!"
+	@echo "📋 Recent deployment logs:"
+	@fly logs --limit 10
+	@echo "🎉 Deployment workflow completed!"
+	@echo "🌐 Your application is available at: https://companion-orchestrator-backend.fly.dev"
 
 # Utility commands
 clean:

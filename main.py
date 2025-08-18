@@ -54,26 +54,40 @@ import os
 
 
 # Initialize companion graph manager with PostgreSQL
-connection_kwargs = {
-    "autocommit": True,
-    "prepare_threshold": 0,
-    "keepalives_idle": 30,
-    "keepalives_interval": 10,
-    "keepalives_count": 5,
-}
+def create_database_connection():
+    """Create a new database connection with proper settings"""
+    connection_kwargs = {
+        "autocommit": True,
+        "prepare_threshold": 0,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 5,
+        "connect_timeout": 10,
+        "application_name": "companion-orchestrator",
+    }
+    
+    return Connection.connect(
+        os.environ.get(
+            "PSQL",
+            "postgresql://neondb_owner:npg_xBkwSo7nEPj3@ep-holy-pond-a1n5aevw-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+        ),
+        **connection_kwargs,
+    )
 
-# Database connection for companion graphs
-psql_conn = Connection.connect(
-    os.environ.get(
-        "PSQL",
-        "postgresql://neondb_owner:npg_xBkwSo7nEPj3@ep-holy-pond-a1n5aevw-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
-    ),
-    **connection_kwargs,
-)
-checkpointer = PostgresSaver(psql_conn)
-checkpointer.setup()
+def get_companion_graph_manager():
+    """Get or create a companion graph manager with fresh connection"""
+    try:
+        # Create fresh connection
+        psql_conn = create_database_connection()
+        checkpointer = PostgresSaver(psql_conn)
+        checkpointer.setup()
+        return CompanionGraphManager(checkpointer)
+    except Exception as e:
+        print(f"Error creating database connection: {e}")
+        raise
 
-companion_graph_manager = CompanionGraphManager(checkpointer)
+# Initialize the companion graph manager
+companion_graph_manager = get_companion_graph_manager()
 
 
 # API Endpoints
@@ -84,9 +98,18 @@ async def root():
 
 @app.get("/health")
 async def health_check():
+    # Test database connection
+    db_status = "unknown"
+    try:
+        test_manager = get_companion_graph_manager()
+        db_status = "connected"
+    except Exception as e:
+        db_status = f"error: {str(e)[:100]}"
+    
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
+        "database": db_status,
         "note": "Conversations persisted via LangGraph checkpointer"
     }
 
@@ -100,13 +123,16 @@ async def chat_with_companion(
         # Generate session ID if not provided
         session_id = request.session_id or str(uuid.uuid4())
 
+        # Create fresh connection for each request to avoid connection issues
+        fresh_manager = get_companion_graph_manager()
+        
         # Use companion graph manager for persistent conversation
-        ai_response = companion_graph_manager.chat_with_companion(
+        ai_response = fresh_manager.chat_with_companion(
             current_user.user_id, request.message, request.companion_type
         )
 
         # Get recent context from companion graph for context info
-        recent_context = companion_graph_manager.get_conversation_history(
+        recent_context = fresh_manager.get_conversation_history(
             current_user.user_id, request.companion_type
         )
 
@@ -154,15 +180,18 @@ async def get_user_companion_history(
         max_retries = 3
         for attempt in range(max_retries):
             try:
-                history = companion_graph_manager.get_conversation_history(
+                # Create fresh connection for each request to avoid connection issues
+                fresh_manager = get_companion_graph_manager()
+                history = fresh_manager.get_conversation_history(
                     user_id, companion_enum
                 )
                 break
             except Exception as db_error:
-                if "SSL connection has been closed" in str(db_error) and attempt < max_retries - 1:
+                if ("SSL connection has been closed" in str(db_error) or 
+                    "connection is closed" in str(db_error)) and attempt < max_retries - 1:
                     # Wait a bit before retrying
                     import asyncio
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(1.0 * (attempt + 1))  # Exponential backoff
                     continue
                 else:
                     raise db_error
@@ -210,13 +239,16 @@ async def get_all_user_conversations(
         max_retries = 3
         for attempt in range(max_retries):
             try:
-                all_histories = companion_graph_manager.get_all_companion_histories(user_id)
+                # Create fresh connection for each request to avoid connection issues
+                fresh_manager = get_companion_graph_manager()
+                all_histories = fresh_manager.get_all_companion_histories(user_id)
                 break
             except Exception as db_error:
-                if "SSL connection has been closed" in str(db_error) and attempt < max_retries - 1:
+                if ("SSL connection has been closed" in str(db_error) or 
+                    "connection is closed" in str(db_error)) and attempt < max_retries - 1:
                     # Wait a bit before retrying
                     import asyncio
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(1.0 * (attempt + 1))  # Exponential backoff
                     continue
                 else:
                     raise db_error
