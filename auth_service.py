@@ -5,6 +5,7 @@ Secure JWT validation and basic user management with Supabase Auth
 
 import os
 from typing import Optional, Dict, Any
+from dotenv.main import logger
 from fastapi import HTTPException, status, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from supabase import create_client, Client
@@ -12,9 +13,14 @@ from supabase import create_client, Client
 from pydantic import BaseModel
 import json
 from dotenv import load_dotenv
+import logging
 
 # Load environment variables from .env file
 load_dotenv()
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Supabase configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -113,8 +119,8 @@ class SupabaseAuth:
     def get_user_by_id(self, user_id: str) -> Optional[User]:
         """Get user by ID from users table"""
         try:
-            # Query the users table
-            response = self.supabase.table("users").select("*").eq("user_id", user_id).execute()
+            # Query the users table using admin client to bypass RLS
+            response = self.admin_supabase.table("users").select("*").eq("user_id", user_id).execute()
             
             if response.data and len(response.data) > 0:
                 user_data = response.data[0]
@@ -131,19 +137,21 @@ class SupabaseAuth:
             if user:
                 return user
             
-            # Create new user
+            # Create new user using admin client to bypass RLS
             user_data = {
                 "user_id": user_id,
                 "email": email,
                 "username": username
             }
             
-            response = self.supabase.table("users").insert(user_data).execute()
+            response = self.admin_supabase.table("users").insert(user_data).execute()
             
             if response.data and len(response.data) > 0:
                 return User(**response.data[0])
-        except Exception:
-            pass
+        except Exception as e:
+            logger.error(f"Error creating user in database: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Error creating user in database: {str(e)}")
+
         return None
     
     def update_last_logged_in(self, user_id: str) -> bool:
@@ -172,13 +180,12 @@ class SupabaseAuth:
             
             if response.user:
                 user_id = response.user.id
-                
-                # Create user record in users table
                 self.get_or_create_user(user_id, email, username)
                 
                 return user_id
-        except Exception:
-            pass
+        except Exception as e:
+            logger.error(f"Error creating user: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Error creating user: {str(e)}")
         return None
     
     def sign_in(self, email: str, password: str) -> Optional[Dict[str, Any]]:
@@ -201,8 +208,9 @@ class SupabaseAuth:
                     "refresh_token": response.session.refresh_token,
                     "expires_at": response.session.expires_at,
                 }
-        except Exception:
-            pass
+        except Exception as e:
+            logger.error(f"Error signing in user {email}: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Error signing in user: {str(e)}")
         return None
     
     def refresh_token(self, refresh_token: str) -> Optional[Dict[str, Any]]:
@@ -216,8 +224,9 @@ class SupabaseAuth:
                     "refresh_token": response.session.refresh_token,
                     "expires_at": response.session.expires_at,
                 }
-        except Exception:
-            pass
+        except Exception as e:
+            logger.error(f"Error refreshing token: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Error refreshing token: {str(e)}")
         return None
 
 # Global Supabase auth instance

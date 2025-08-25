@@ -57,9 +57,13 @@ CREATE POLICY "Users can view own record" ON users
 CREATE POLICY "Users can update own record" ON users
     FOR UPDATE USING (auth.uid() = user_id);
 
--- Users can insert own record
-CREATE POLICY "Users can insert own record" ON users
-    FOR INSERT WITH CHECK (auth.uid() = user_id);
+-- Allow user creation during signup (more permissive)
+CREATE POLICY "Allow user creation during signup" ON users
+    FOR INSERT WITH CHECK (true);
+
+-- Service role can manage users (for auth service operations)
+CREATE POLICY "Service role can manage users" ON users
+    FOR ALL USING (auth.role() = 'service_role');
 
 -- ========================================
 -- CREATE FUNCTIONS FOR COMMON OPERATIONS
@@ -135,6 +139,12 @@ GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
+
+-- Grant permissions to service role for auth operations
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;
 
 -- ========================================
 -- COMMENTS FOR DOCUMENTATION
