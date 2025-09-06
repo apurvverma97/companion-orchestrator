@@ -180,8 +180,14 @@ class SupabaseAuth:
             
             if response.user:
                 user_id = response.user.id
-                self.get_or_create_user(user_id, email, username)
                 
+                # Create user record in database and check if successful
+                db_user = self.get_or_create_user(user_id, email, username)
+                if not db_user:
+                    logger.error(f"Failed to create user record in database for user_id: {user_id}")
+                    raise HTTPException(status_code=500, detail="Failed to create user record in database")
+                
+                logger.info(f"Successfully created user in both Auth and database: {user_id}")
                 return user_id
         except Exception as e:
             logger.error(f"Error creating user: {str(e)}")
